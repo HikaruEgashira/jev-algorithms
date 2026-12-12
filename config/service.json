@@ -1,0 +1,8 @@
+{
+  "$schema": "https://z4k4vysh5be2tps2kbiawavwh40tuyee.lambda-url.ap-northeast-1.on.aws/schema/4e8b4b26370c5b9fd0a1b129/service.schema.json",
+  "service": "HikaruEgashira/jev-algorithms",
+  "environment": "staging",
+  "telemetry": {
+    "enabled": true
+  }
+}
