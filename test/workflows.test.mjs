@@ -21,22 +21,31 @@ function actionReferences() {
 		if (!file.endsWith(".yml") && !file.endsWith(".yaml")) continue;
 		const source = readFileSync(join(workflowsDir, file), "utf8");
 		for (const line of source.split("\n")) {
-			const match = line.match(/^\s*(?:-\s*)?uses:\s*([^\s#]+)/);
-			if (match) references.push({ file, uses: match[1] });
+			const match = line.match(/^\s*(?:-\s*)?uses:\s*([^\s#]+)(?:\s+#\s*(\S+))?/);
+			if (match) references.push({ file, uses: match[1], version: match[2] ?? "" });
 		}
 	}
 	return references;
 }
 
+test("workflows pin actions to a full commit SHA and name the release", () => {
+	const references = actionReferences();
+	assert.ok(references.length > 0, "no action references found");
+	for (const { file, uses, version } of references) {
+		assert.match(uses, /^[^@]+@[0-9a-f]{40}$/, `${file} uses ${uses}; expected a full commit SHA`);
+		assert.match(version, /^v\d+\.\d+\.\d+$/, `${file} uses ${uses} without a "# vX.Y.Z" comment`);
+	}
+});
+
 test("workflows use Node.js 24 action releases", () => {
-	for (const { file, uses } of actionReferences()) {
-		const [action, ref] = uses.split("@");
+	for (const { file, uses, version } of actionReferences()) {
+		const [action] = uses.split("@");
 		const minimum = node24Actions.get(action);
 		if (minimum === undefined) continue;
-		const major = Number.parseInt(ref.replace(/^v/, ""), 10);
+		const major = Number.parseInt(version.replace(/^v/, ""), 10);
 		assert.ok(
 			Number.isInteger(major) && major >= minimum,
-			`${file} uses ${uses}; expected ${action}@v${minimum} or newer for Node.js 24`,
+			`${file} uses ${uses} (${version}); expected ${action}@v${minimum} or newer for Node.js 24`,
 		);
 	}
 });
